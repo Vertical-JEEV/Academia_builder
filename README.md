@@ -1,14 +1,16 @@
 # Academia Builder
 
-**Project Status:** Discontinued - preserved as a public portfolio showcase.
+**Project Status:** Discontinued – preserved as a public portfolio showcase.
 
-**Backend API:** Core endpoints implemented and verified end-to-end via Postman.
+**Backend API:** Core endpoints implemented and successfully tested using Postman during development, with 22 API requests organised across three collections.
 
-**Frontend:** Authentication, role-based dashboards, and classroom management implemented (course/question-bank UI views left unfinished).
+**Frontend:** Authentication, role-based dashboards and classroom management implemented (course and question-bank interfaces left unfinished).
 
-Academia Builder is a full-stack education platform designed to connect teachers and students through structured courses and classrooms. Teachers can assign questions and homework to students, which are intended to be marked by an AI.
+Academia Builder is a full-stack education platform prototype originally designed to connect teachers and students through structured courses and classrooms.
 
-Originally developed as a startup concept, this repository is preserved to document the architecture, security patterns, and full-stack workflows built during development.
+The original vision was to enable teachers to assign questions and homework to students, with automated AI-assisted marking. Development focused on authentication, classroom management and the underlying course and question-bank infrastructure.
+
+Originally developed as a startup concept, this repository is preserved to document the architecture, technical decisions and full-stack workflows built during development.
 
 ---
 
@@ -31,12 +33,15 @@ Originally developed as a startup concept, this repository is preserved to docum
 
 ## Key Features & Engineering Highlights
 
-- **Dual-Role Account System:** Custom `UserAccount` model supporting distinct Teacher and Student accounts with strict role-based access control on both API views (`IsTeacher`, `IsStudent`) and Next.js route layouts (`RequireAuth`).
-- **HTTP-Only Cookie JWT Authentication with Mutex Refresh:** Custom `CustomJWTAuthentication` reads access and refresh tokens from secure HTTP-only cookies rather than `localStorage`. On the frontend, an RTK Query `baseQueryWithReauth` wrapper uses `async-mutex` to prevent race conditions when multiple concurrent requests trigger a token refresh.
-- **Two-Step OAuth2 Onboarding Pipeline:** Integrates Google and Microsoft sign-in via a custom `social_core` pipeline (`store_temporary_user`) that pauses registration for new users, caches their OAuth profile in Redis for 5 minutes, and redirects them to `/auth/select-account` to choose a Teacher or Student role before creating the database record.
-- **Classroom Management & Dynamic Field Serialization:** Teachers can create classrooms linked to courses, generate 10-character unique join codes, rename classrooms, and batch-remove students. `DynamicFieldsModelSerializer` filters exposed fields (`TEACHER_ALLOWED_FIELDS` vs. `STUDENT_ALLOWED_FIELDS`) via `?fields=` query parameters so students never receive sensitive classroom data.
-- **Hierarchical Course & Question Bank API:** Structured `Course` → `Module` → `SubTopic` → `Question` → `MultipleChoiceOption` schema supporting Multiple Choice (`MC`) and Long Answer (`LA`) questions with multi-parameter filtering endpoints.
-- **Automated Database Cleanup & Transactional Emails:** Uses Amazon SES for account activation and password reset emails, paired with a scheduled Celery Beat background task (`delete_inactive_users`) that runs every night at midnight (`Europe/London`) to purge unactivated accounts older than 24 hours.
+- **Dual-Role Account System:** Custom `UserAccount` model supporting teacher and student accounts, with role-based API permissions (`IsTeacher`, `IsStudent`) and frontend route guards (`RequireAuth`).
+- **JWT Authentication with Mutex-Based Token Refresh:** Custom authentication and token-management views using HTTP-only cookies. The frontend uses RTK Query and `async-mutex` to coordinate concurrent token-refresh requests and retry requests following HTTP 401 responses.
+- **Two-Stage OAuth2 Onboarding:** Successfully implemented and manually tested Google and Microsoft authentication through a custom social authentication pipeline (`store_temporary_user`). New user details are temporarily stored in Redis using a UUID-based token with a five-minute expiry, allowing users to select their account type before account creation. Registration uses an atomic database transaction, followed by deletion of the temporary cache entry.
+- **Classroom Management and Authorisation:** Implemented classroom creation, renaming, deletion, student enrolment through unique 10-character join codes, and batch student removal. Backend permissions and ownership checks restrict classroom management operations to authorised users.
+- **Dynamic Field Serialisation:** Implemented role-dependent field allowlists (`TEACHER_ALLOWED_FIELDS`, `STUDENT_ALLOWED_FIELDS`) and a reusable `DynamicFieldsModelSerializer`, allowing API consumers to request specific permitted classroom fields through the `?fields=` query parameter.
+- **Hierarchical Course and Question-Bank API:** Designed a relational database structure linking `Course`, `Module`, `SubTopic`, `Question` and `MultipleChoiceOption` models, supporting multiple-choice (`MC`) and long-answer (`LA`) questions. Implemented endpoints for retrieving course structures and filtering questions by module and subtopic.
+- **Scheduled Background Tasks and Transactional Emails:** Configured Celery and Celery Beat to remove inactive accounts older than 24 hours through the `delete_inactive_users` task, scheduled daily at midnight (`Europe/London`). Integrated Amazon SES for account activation and password reset emails.
+- **Containerised Backend Infrastructure:** Configured Docker Compose to orchestrate four services: the Django API server, Redis, Celery worker and Celery Beat.
+- **Manual API Testing:** Successfully tested 22 API requests using Postman during development, across three collections covering authentication, classroom management and course endpoints.
 
 ---
 
